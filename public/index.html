@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Interview</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 900px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 90vh;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 24px;
+        margin-bottom: 5px;
+      }
+
+      .status {
+        font-size: 12px;
+        opacity: 0.9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ff6b6b;
+        animation: pulse 2s infinite;
+      }
+
+      .status-indicator.connected {
+        background: #51cf66;
+        animation: none;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .left,
+      .right {
+        flex: 1;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .left {
+        border-right: 1px solid #e9ecef;
+        background: #f8f9fa;
+      }
+
+      .right {
+        background: #ffffff;
+      }
+
+      #logContainer {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px;
+        background: #1e1e2f;
+        color: #f8f9fa;
+        border-radius: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+        font-size: 12px;
+      }
+
+      #logContainer p {
+        margin-bottom: 4px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 16px rgba(102, 126, 234, 0.35);
+      }
+
+      .btn-danger {
+        background: #ff6b6b;
+        color: white;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: #ff4b5c;
+      }
+
+      .btn-secondary {
+        background: #e9ecef;
+        color: #343a40;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 8px;
+      }
+
+      .input-row input {
+        flex: 1;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ced4da;
+        font-size: 14px;
+      }
+
+      .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+        padding: 8px;
+        background: #f8f9fa;
+      }
+
+      .message {
+        margin-bottom: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+
+      .message.user {
+        background: #dbe4ff;
+        align-self: flex-end;
+      }
+
+      .message.assistant {
+        background: #e9ecef;
+      }
+
+      @media (max-width: 768px) {
+        .main {
+          flex-direction: column;
+        }
+
+        .left {
+          border-right: none;
+          border-bottom: 1px solid #e9ecef;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>AI Interview</h1>
+        <div class="status">
+          <div class="status-indicator" id="statusIndicator"></div>
+          <span id="statusText">Idle</span>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="left">
+          <h3>Session Log</h3>
+          <div id="logContainer"></div>
+          <div style="margin-top: 12px">
+            <h3 style="margin-bottom: 6px">Video Preview</h3>
+            <video
+              id="localVideo"
+              autoplay
+              muted
+              playsinline
+              style="width: 100%; border-radius: 8px; background: #000"
+            ></video>
+          </div>
+        </div>
+        <div class="right">
+          <h3>Interview Chat</h3>
+
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="input-row" style="margin-top: 8px">
+            <input
+              id="textInput"
+              type="text"
+              placeholder="You can also type answers or messages to the interviewer…"
+              disabled
+            />
+            <button id="sendTextBtn" class="btn-secondary" disabled>
+              Send
+            </button>
+          </div>
+          <div class="controls" style="margin-top: 12px">
+            <button id="startBtn" class="btn-primary">
+              🎤 Start Interview
+            </button>
+            <button id="stopBtn" class="btn-danger" disabled>
+              ⏹️ Stop Interview
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let peerConnection = null;
+      let dataChannel = null;
+      let localStream = null;
+      // cvRawText: trimmed raw CV text from the file
+      // cvProfileText: summarized profile from gpt-35-turbo
+      let cvRawText = "";
+      let cvProfileText = "";
+      // Recording: combined video + mixed audio (user mic + AI audio)
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let transcriptLog = "";
+      let sessionId = "";
+      let uploadId = "";
+      let partNumber = 0;
+      let pendingChunks = [];
+      let chunkBuffer = []; // Buffer to accumulate chunks until 5MB
+      const MIN_PART_SIZE = 5 * 1024 * 1024; // 5MB minimum for S3 multipart (except last part)
+
+      const statusIndicator = document.getElementById("statusIndicator");
+      const statusText = document.getElementById("statusText");
+      const logContainer = document.getElementById("logContainer");
+      const chatMessages = document.getElementById("chatMessages");
+      const textInput = document.getElementById("textInput");
+      const sendTextBtn = document.getElementById("sendTextBtn");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const cvInput = document.getElementById("cvInput");
+      const localVideo = document.getElementById("localVideo");
+
+      function setStatus(connected) {
+        statusIndicator.classList.toggle("connected", connected);
+        statusText.textContent = connected ? "Connected" : "Idle";
+      }
+
+      function logMessage(message) {
+        const p = document.createElement("p");
+        p.textContent = message;
+        logContainer.appendChild(p);
+        logContainer.scrollTop = logContainer.scrollHeight;
+        console.log(message);
+      }
+
+      function addChatMessage(text, role) {
+        const div = document.createElement("div");
+        div.className = "message " + role;
+        div.textContent = text;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      async function startSession() {
+        try {
+          setStatus(false);
+          startBtn.disabled = true;
+          stopBtn.disabled = false;
+          textInput.disabled = true;
+          sendTextBtn.disabled = true;
+
+          logMessage("🎙️ Requesting camera + microphone access...");
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: true,
+          });
+          logMessage("✅ Media access granted");
+
+          // Show local video preview
+          if (localVideo) {
+            localVideo.srcObject = localStream;
+          }
+
+          peerConnection = new RTCPeerConnection();
+
+          // Attach only audio tracks to the peer connection for Realtime API
+          localStream
+            .getAudioTracks()
+            .forEach((track) => peerConnection.addTrack(track, localStream));
+
+          // Audio mixing: user mic + AI audio into one stream for recording
+          const audioContext = new (window.AudioContext ||
+            window.webkitAudioContext)();
+          const destination = audioContext.createMediaStreamDestination();
+
+          // Mic -> destination
+          const micSource = audioContext.createMediaStreamSource(localStream);
+          micSource.connect(destination);
+
+          // Play remote audio from the model and also mix into destination
+          const audioElement = document.createElement("audio");
+          audioElement.autoplay = true;
+          document.body.appendChild(audioElement);
+
+          let mixedStream = null;
+
+          peerConnection.ontrack = (event) => {
+            logMessage("🎵 Remote audio track received");
+            if (event.streams.length > 0) {
+              const remoteStream = event.streams[0];
+              audioElement.srcObject = remoteStream;
+
+              try {
+                const remoteSource =
+                  audioContext.createMediaStreamSource(remoteStream);
+                remoteSource.connect(destination);
+              } catch (e) {
+                console.error("Failed to mix remote audio into recording", e);
+              }
+            }
+          };
+
+          // Build recording stream: video from camera + mixed audio
+          mixedStream = new MediaStream([
+            ...localStream.getVideoTracks(),
+            ...destination.stream.getAudioTracks(),
+          ]);
+
+          // Initialize multipart upload before starting recording
+          logMessage("📤 Initializing multipart upload to S3...");
+          const initResp = await fetch("/init-upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+
+          if (!initResp.ok) {
+            const t = await initResp.text();
+            throw new Error(
+              `Failed to initialize upload: ${initResp.status} – ${t}`
+            );
+          }
+
+          const initData = await initResp.json();
+          sessionId = initData.sessionId;
+          uploadId = initData.uploadId;
+          partNumber = 0;
+          pendingChunks = [];
+          chunkBuffer = [];
+
+          logMessage(
+            `✅ Multipart upload initialized. Session ID: ${sessionId}, Upload ID: ${uploadId}`
+          );
+
+          mediaRecorder = new MediaRecorder(mixedStream, {
+            mimeType: "video/webm;codecs=vp8,opus",
+          });
+
+          // Helper function to upload accumulated chunks as a part
+          const uploadBufferedChunk = async (chunks, isLastPart = false) => {
+            if (chunks.length === 0) return;
+
+            const combinedBlob = new Blob(chunks, { type: "video/webm" });
+            const totalSize = combinedBlob.size;
+
+            // Check minimum size (except for last part)
+            if (!isLastPart && totalSize < MIN_PART_SIZE) {
+              logMessage(
+                `📦 Buffering chunk (${totalSize} bytes, need ${MIN_PART_SIZE} bytes minimum)...`
+              );
+              return false; // Not ready to upload yet
+            }
+
+            partNumber++;
+            logMessage(
+              `📤 Uploading part ${partNumber} (${totalSize} bytes${
+                isLastPart ? ", final part" : ""
+              })...`
+            );
+
+            try {
+              const arrayBuffer = await combinedBlob.arrayBuffer();
+              const bytes = new Uint8Array(arrayBuffer);
+              let binary = "";
+              for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+              }
+              const chunkBase64 = btoa(binary);
+
+              const chunkResp = await fetch("/upload-chunk", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  sessionId,
+                  partNumber,
+                  chunkBase64,
+                }),
+              });
+
+              if (!chunkResp.ok) {
+                const t = await chunkResp.text();
+                logMessage(
+                  `⚠️ Failed to upload part ${partNumber}: ${chunkResp.status} – ${t}`
+                );
+                pendingChunks.push({ partNumber, chunkBase64 });
+                return false;
+              } else {
+                const chunkData = await chunkResp.json();
+                logMessage(
+                  `✅ Part ${partNumber} uploaded (ETag: ${chunkData.etag})`
+                );
+                return true;
+              }
+            } catch (e) {
+              console.error(`Error uploading part ${partNumber}:`, e);
+              logMessage(`⚠️ Error uploading part ${partNumber}`);
+              return false;
+            }
+          };
+
+          // Accumulate chunks and upload when buffer reaches 5MB
+          mediaRecorder.ondataavailable = async (event) => {
+            if (!event.data || event.data.size === 0) return;
+
+            chunkBuffer.push(event.data);
+            const bufferSize = chunkBuffer.reduce(
+              (sum, chunk) => sum + chunk.size,
+              0
+            );
+
+            // Upload if buffer reaches minimum size
+            if (bufferSize >= MIN_PART_SIZE) {
+              const success = await uploadBufferedChunk(chunkBuffer, false);
+              if (success) {
+                chunkBuffer = []; // Clear buffer after successful upload
+              }
+            } else {
+              logMessage(
+                `📦 Buffered chunk (${event.data.size} bytes, total buffer: ${bufferSize} bytes)...`
+              );
+            }
+          };
+
+          // On stop, complete multipart upload and upload transcript
+          mediaRecorder.onstop = async () => {
+            if (!sessionId || !uploadId) {
+              logMessage("⚠️ No active upload session to complete");
+              return;
+            }
+
+            try {
+              // Upload any remaining buffered chunks as the final part
+              if (chunkBuffer.length > 0) {
+                logMessage(
+                  `📤 Uploading final buffered chunk (${chunkBuffer.reduce(
+                    (sum, c) => sum + c.size,
+                    0
+                  )} bytes)...`
+                );
+                await uploadBufferedChunk(chunkBuffer, true);
+                chunkBuffer = [];
+              }
+
+              // Retry any pending chunks
+              if (pendingChunks.length > 0) {
+                logMessage(
+                  `🔄 Retrying ${pendingChunks.length} pending parts...`
+                );
+                for (const pending of pendingChunks) {
+                  try {
+                    const arrayBuffer = await new Blob([
+                      pending.chunkBase64,
+                    ]).arrayBuffer();
+                    const bytes = new Uint8Array(arrayBuffer);
+                    let binary = "";
+                    for (let i = 0; i < bytes.byteLength; i++) {
+                      binary += String.fromCharCode(bytes[i]);
+                    }
+                    const chunkBase64 = btoa(binary);
+
+                    const chunkResp = await fetch("/upload-chunk", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        sessionId,
+                        partNumber: pending.partNumber,
+                        chunkBase64,
+                      }),
+                    });
+
+                    if (chunkResp.ok) {
+                      logMessage(
+                        `✅ Retry successful for part ${pending.partNumber}`
+                      );
+                    }
+                  } catch (e) {
+                    console.error(
+                      `Retry failed for part ${pending.partNumber}:`,
+                      e
+                    );
+                  }
+                }
+              }
+
+              logMessage(
+                `📼 Completing multipart upload and uploading transcript (${transcriptLog.length} chars)...`
+              );
+
+              const completeResp = await fetch("/complete-upload", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  sessionId,
+                  transcript: transcriptLog,
+                }),
+              });
+
+              if (!completeResp.ok) {
+                const t = await completeResp.text();
+                logMessage(
+                  `⚠️ Failed to complete upload: ${completeResp.status} – ${t}`
+                );
+              } else {
+                const data = await completeResp.json();
+                logMessage(
+                  `✅ Session ${sessionId} completed. Video: ${
+                    data.video.url
+                  }, Transcript: ${
+                    data.transcript ? data.transcript.url : "none"
+                  }`
+                );
+              }
+            } catch (e) {
+              console.error(e);
+              logMessage("⚠️ Error while completing upload.");
+            } finally {
+              // Reset
+              sessionId = "";
+              uploadId = "";
+              partNumber = 0;
+              pendingChunks = [];
+            }
+          };
+
+          // Connection state logging
+          peerConnection.onconnectionstatechange = () => {
+            logMessage(
+              "🔗 Connection state: " + peerConnection.connectionState
+            );
+            if (peerConnection.connectionState === "connected") {
+              setStatus(true);
+              textInput.disabled = false;
+              sendTextBtn.disabled = false;
+            }
+          };
+
+          peerConnection.oniceconnectionstatechange = () => {
+            logMessage(
+              "🧊 ICE connection state: " + peerConnection.iceConnectionState
+            );
+          };
+
+          // Data channel for Realtime events
+          dataChannel = peerConnection.createDataChannel("realtime");
+          logMessage("📡 Data channel created");
+
+          dataChannel.addEventListener("open", () => {
+            logMessage("✅ Data channel open – starting interview flow");
+
+            // Build combined CV context: analyzed profile + a raw excerpt
+            const hasProfile = !!cvProfileText && cvProfileText.length > 0;
+            const hasRaw = !!cvRawText && cvRawText.length > 0;
+            const combinedCvContext =
+              hasProfile || hasRaw
+                ? [
+                    hasProfile ? "ANALYZED CV PROFILE:\n" + cvProfileText : "",
+                    hasRaw
+                      ? "\n\nRAW CV EXCERPT (first part of the CV text):\n" +
+                        cvRawText
+                      : "",
+                  ].join("")
+                : "";
+
+            // Configure interview behavior at the session level so the model
+            // always follows these rules, including CV-based questions and English-only.
+            const instructionsText = combinedCvContext
+              ? `You are a professional English-speaking technical interviewer.
+You ALWAYS speak only in English.
+If the candidate speaks in any other language, answer ONLY in English and politely remind them to respond in English.
+
+You are interviewing this candidate based STRICTLY on the CV information below.
+Ask one question at a time, wait for their (spoken or typed) answer, then ask the next.
+Focus your questions on the candidate's actual skills, technologies, projects, and experiences from this CV.
+You may ask occasional follow-up or clarifying questions, but do not invent skills that are not present in the CV.
+
+Here is ALL CV-RELATED CONTEXT (analyzed profile first, then a raw excerpt):
+
+${combinedCvContext}`
+              : `You are a professional English-speaking technical interviewer.
+You ALWAYS speak only in English.
+If the candidate speaks in any other language, answer ONLY in English and politely remind them to respond in English.
+
+Ask one question at a time, wait for their (spoken or typed) answer, then ask the next.
+Focus on understanding the candidate's technical skills, experience, and problem-solving approach.`;
+
+            const sessionUpdateEvent = {
+              type: "session.update",
+              session: {
+                instructions: instructionsText,
+              },
+            };
+
+            dataChannel.send(JSON.stringify(sessionUpdateEvent));
+
+            // Also send a system message with the CV context into the conversation history
+            if (combinedCvContext) {
+              const systemCvEvent = {
+                type: "conversation.item.create",
+                item: {
+                  type: "message",
+                  role: "system",
+                  content: [
+                    {
+                      type: "input_text",
+                      text:
+                        "The following content is the candidate CV context (analyzed profile plus raw excerpt). Use it to tailor your interview questions:\n\n" +
+                        combinedCvContext,
+                    },
+                  ],
+                },
+              };
+              dataChannel.send(JSON.stringify(systemCvEvent));
+            }
+
+            // Then, send an initial user message to kick off the interview.
+            const userEvent = {
+              type: "conversation.item.create",
+              item: {
+                type: "message",
+                role: "user",
+                content: [
+                  {
+                    type: "input_text",
+                    text: "Please start the interview now.",
+                  },
+                ],
+              },
+            };
+
+            addChatMessage("Please start the interview now.", "user");
+            dataChannel.send(JSON.stringify(userEvent));
+            dataChannel.send(JSON.stringify({ type: "response.create" }));
+          });
+
+          dataChannel.addEventListener("message", (event) => {
+            try {
+              const realtimeEvent = JSON.parse(event.data);
+              logMessage("📥 Event: " + realtimeEvent.type);
+
+              if (realtimeEvent.type === "response.output_text.delta") {
+                const delta = realtimeEvent.delta || "";
+                addChatMessage(delta, "assistant");
+                transcriptLog += `AI: ${delta}\n`;
+              } else if (
+                realtimeEvent.type === "response.output_audio_transcript.done"
+              ) {
+                if (realtimeEvent.transcript) {
+                  addChatMessage(realtimeEvent.transcript, "assistant");
+                  transcriptLog += `AI (audio transcript): ${realtimeEvent.transcript}\n`;
+                }
+              } else if (realtimeEvent.type === "error") {
+                logMessage(
+                  "❌ Error from model: " + (realtimeEvent.error?.message || "")
+                );
+              }
+            } catch (e) {
+              console.error("Failed to parse Realtime event", e);
+            }
+          });
+
+          dataChannel.addEventListener("close", () => {
+            logMessage("❌ Data channel closed");
+          });
+
+          dataChannel.addEventListener("error", (error) => {
+            logMessage("❌ Data channel error: " + error);
+          });
+
+          // Create SDP offer
+          const offer = await peerConnection.createOffer();
+          await peerConnection.setLocalDescription(offer);
+          logMessage("🤝 Created local SDP offer");
+
+          // Start recording with timeslice (5 seconds) to get chunks during interview
+          if (mediaRecorder && mediaRecorder.state === "inactive") {
+            mediaRecorder.start(5000); // Emit chunks every 5 seconds
+            logMessage("📼 Recording started (streaming chunks to S3)");
+          }
+
+          // Start recording after we have local description set
+          if (mediaRecorder && mediaRecorder.state === "inactive") {
+            mediaRecorder.start();
+            logMessage("📼 Session recording started");
+          }
+
+          // Send SDP to backend /connect endpoint, which talks to Azure
+          logMessage(
+            "📤 Sending SDP offer to /connect for Azure negotiation..."
+          );
+          const connectResponse = await fetch("/connect", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ sdp: offer.sdp }),
+          });
+
+          if (!connectResponse.ok) {
+            const errorText = await connectResponse.text();
+            logMessage(
+              "❌ /connect failed: " +
+                connectResponse.status +
+                " – " +
+                errorText
+            );
+            throw new Error("Connect failed");
+          }
+
+          const answerSdp = await connectResponse.text();
+          logMessage(
+            "✅ Received SDP answer from Azure, length: " + answerSdp.length
+          );
+
+          const answer = { type: "answer", sdp: answerSdp };
+          await peerConnection.setRemoteDescription(answer);
+          logMessage("✅ Remote description set; WebRTC session established");
+        } catch (error) {
+          console.error("Error starting session:", error);
+          logMessage("❌ Error starting session: " + (error.message || error));
+          setStatus(false);
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+        }
+      }
+
+      function stopSession() {
+        try {
+          if (dataChannel) dataChannel.close();
+          if (peerConnection) peerConnection.close();
+          if (localStream) {
+            localStream.getTracks().forEach((t) => t.stop());
+          }
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+
+        peerConnection = null;
+        dataChannel = null;
+        localStream = null;
+
+        setStatus(false);
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        textInput.disabled = true;
+        sendTextBtn.disabled = true;
+
+        logMessage("🔴 Session closed");
+      }
+
+      function sendTextMessage() {
+        const text = textInput.value.trim();
+        if (!text || !dataChannel || dataChannel.readyState !== "open") return;
+
+        addChatMessage(text, "user");
+        transcriptLog += `User: ${text}\n`;
+        textInput.value = "";
+
+        const event = {
+          type: "conversation.item.create",
+          item: {
+            type: "message",
+            role: "user",
+            content: [
+              {
+                type: "input_text",
+                text,
+              },
+            ],
+          },
+        };
+
+        dataChannel.send(JSON.stringify(event));
+        dataChannel.send(JSON.stringify({ type: "response.create" }));
+      }
+
+      startBtn.addEventListener("click", startSession);
+      stopBtn.addEventListener("click", stopSession);
+      sendTextBtn.addEventListener("click", sendTextMessage);
+      textInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          sendTextMessage();
+        }
+      });
+
+      // CV upload handling – read as text and store in cvRawText/cvProfileText
+      cvInput.addEventListener("change", () => {
+        const file = cvInput.files?.[0];
+        if (!file) {
+          cvRawText = "";
+          cvProfileText = "";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const text = typeof reader.result === "string" ? reader.result : "";
+
+          // Azure Realtime and WebRTC have limits; don't send extremely large payloads.
+          // We still trim on the client before sending to the gpt-35-turbo analyzer.
+          const MAX_CV_CHARS = 20000;
+          const trimmed =
+            text.length > MAX_CV_CHARS ? text.slice(0, MAX_CV_CHARS) : text;
+          cvRawText = trimmed;
+          cvProfileText = "";
+
+          logMessage(
+            `📄 CV loaded (${file.name}, ${file.size} bytes). Raw length: ${text.length} chars. Sending ${trimmed.length} chars to gpt-35-turbo for analysis...`
+          );
+
+          try {
+            const resp = await fetch("/cv-analyze", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: trimmed }),
+            });
+
+            if (!resp.ok) {
+              const errText = await resp.text();
+              logMessage(`❌ CV analysis failed: ${resp.status} – ${errText}`);
+              cvProfileText = "";
+              return;
+            }
+
+            const data = await resp.json();
+            cvProfileText = data.profileText || "";
+
+            if (!cvProfileText) {
+              logMessage("❌ CV analysis returned empty profile text");
+            } else {
+              logMessage(
+                `✅ CV analyzed by gpt-35-turbo. Profile length: ${cvProfileText.length} characters. This summary + raw excerpt will be used for interview questions.`
+              );
+            }
+          } catch (err) {
+            console.error(err);
+            logMessage(
+              "❌ Error calling /cv-analyze; interview will fall back to generic mode."
+            );
+            cvProfileText = "";
+          }
+        };
+        reader.onerror = () => {
+          logMessage("❌ Failed to read CV file");
+          cvRawText = "";
+          cvProfileText = "";
+        };
+
+        // For PDFs this will only work if the browser can extract text; for rich formats, prefer .txt export.
+        reader.readAsText(file);
+      });
+
+      window.addEventListener("beforeunload", stopSession);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "sessionId": "session-miu1jf3p-59swki",
+  "createdAt": "2025-12-06T08:37:43.093Z",
+  "video": {
+    "bucket": "ms-pb",
+    "key": "session_vid/session-miu1jf3p-59swki.webm",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_vid%2Fsession-miu1jf3p-59swki.webm"
+  },
+  "transcript": {
+    "bucket": "ms-pb",
+    "key": "session_transcript/session-miu1jf3p-59swki.txt",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_transcript%2Fsession-miu1jf3p-59swki.txt"
+  },
+  "proctoringEvents": {
+    "bucket": "ms-pb",
+    "key": "session_logs/session-miu1jf3p-59swki_proctoring.txt",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_logs%2Fsession-miu1jf3p-59swki_proctoring.txt"
+  }
+}

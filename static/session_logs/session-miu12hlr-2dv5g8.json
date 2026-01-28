@@ -1,0 +1,14 @@
+{
+  "sessionId": "session-miu12hlr-2dv5g8",
+  "createdAt": "2025-12-06T08:24:33.183Z",
+  "video": {
+    "bucket": "ms-pb",
+    "key": "session_vid/session-miu12hlr-2dv5g8.webm",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_vid%2Fsession-miu12hlr-2dv5g8.webm"
+  },
+  "transcript": {
+    "bucket": "ms-pb",
+    "key": "session_transcript/session-miu12hlr-2dv5g8.txt",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_transcript%2Fsession-miu12hlr-2dv5g8.txt"
+  }
+}

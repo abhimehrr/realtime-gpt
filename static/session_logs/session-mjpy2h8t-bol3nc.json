@@ -1,0 +1,15 @@
+{
+  "sessionId": "session-mjpy2h8t-bol3nc",
+  "createdAt": "2025-12-28T16:29:11.501Z",
+  "video": {
+    "bucket": "ms-pb",
+    "key": "session_vid/session-mjpy2h8t-bol3nc.webm",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_vid%2Fsession-mjpy2h8t-bol3nc.webm"
+  },
+  "transcript": {
+    "bucket": "ms-pb",
+    "key": "session_transcript/session-mjpy2h8t-bol3nc.txt",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_transcript%2Fsession-mjpy2h8t-bol3nc.txt"
+  },
+  "proctoringEvents": null
+}

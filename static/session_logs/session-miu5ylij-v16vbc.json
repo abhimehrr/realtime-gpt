@@ -1,0 +1,15 @@
+{
+  "sessionId": "session-miu5ylij-v16vbc",
+  "createdAt": "2025-12-06T10:41:29.707Z",
+  "video": {
+    "bucket": "ms-pb",
+    "key": "session_vid/session-miu5ylij-v16vbc.webm",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_vid%2Fsession-miu5ylij-v16vbc.webm"
+  },
+  "transcript": {
+    "bucket": "ms-pb",
+    "key": "session_transcript/session-miu5ylij-v16vbc.txt",
+    "url": "https://ms-pb.s3.ap-south-1.amazonaws.com/session_transcript%2Fsession-miu5ylij-v16vbc.txt"
+  },
+  "proctoringEvents": null
+}

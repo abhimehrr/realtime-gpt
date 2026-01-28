@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>File Upload - Multipart S3</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 800px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 30px;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+        font-size: 28px;
+      }
+
+      .subtitle {
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 14px;
+      }
+
+      .upload-area {
+        border: 2px dashed #667eea;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        background: #f8f9fa;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin-bottom: 20px;
+      }
+
+      .upload-area:hover {
+        background: #e9ecef;
+        border-color: #764ba2;
+      }
+
+      .upload-area.dragover {
+        background: #dbe4ff;
+        border-color: #667eea;
+      }
+
+      .upload-icon {
+        font-size: 48px;
+        margin-bottom: 10px;
+      }
+
+      .upload-text {
+        color: #667eea;
+        font-weight: 600;
+        margin-bottom: 5px;
+      }
+
+      .upload-hint {
+        color: #999;
+        font-size: 12px;
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      .file-info {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        display: none;
+      }
+
+      .file-info.active {
+        display: block;
+      }
+
+      .file-name {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+      }
+
+      .file-size {
+        color: #666;
+        font-size: 14px;
+      }
+
+      .progress-container {
+        margin-top: 20px;
+        display: none;
+      }
+
+      .progress-container.active {
+        display: block;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 30px;
+        background: #e9ecef;
+        border-radius: 15px;
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        width: 0%;
+        transition: width 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .progress-text {
+        text-align: center;
+        color: #666;
+        font-size: 14px;
+      }
+
+      .upload-stats {
+        margin-top: 15px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        font-size: 13px;
+      }
+
+      .stat-item {
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 6px;
+      }
+
+      .stat-label {
+        color: #666;
+        margin-bottom: 3px;
+      }
+
+      .stat-value {
+        color: #333;
+        font-weight: 600;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        width: 100%;
+        justify-content: center;
+        margin-top: 20px;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(102, 126, 234, 0.35);
+      }
+
+      .btn-secondary {
+        background: #e9ecef;
+        color: #343a40;
+        width: 100%;
+        justify-content: center;
+        margin-top: 10px;
+      }
+
+      .result {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        display: none;
+      }
+
+      .result.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+        display: block;
+      }
+
+      .result.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+        display: block;
+      }
+
+      .result-url {
+        margin-top: 10px;
+        word-break: break-all;
+        font-size: 12px;
+        color: #155724;
+      }
+
+      .result-url a {
+        color: #155724;
+        text-decoration: underline;
+      }
+
+      .back-link {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #667eea;
+        text-decoration: none;
+        font-size: 14px;
+      }
+
+      .back-link:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <a href="/" class="back-link">← Back to Interview</a>
+      <h1>📤 File Upload</h1>
+      <p class="subtitle">Upload large files to S3 using multipart upload</p>
+
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">Click to select file or drag and drop</div>
+        <div class="upload-hint">Supports files of any size</div>
+        <input type="file" id="fileInput" />
+      </div>
+
+      <div class="file-info" id="fileInfo">
+        <div class="file-name" id="fileName"></div>
+        <div class="file-size" id="fileSize"></div>
+      </div>
+
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill">0%</div>
+        </div>
+        <div class="progress-text" id="progressText">
+          Initializing upload...
+        </div>
+        <div class="upload-stats">
+          <div class="stat-item">
+            <div class="stat-label">Parts Uploaded</div>
+            <div class="stat-value" id="partsUploaded">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Upload Speed</div>
+            <div class="stat-value" id="uploadSpeed">-</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="uploadBtn" disabled>Start Upload</button>
+      <button
+        class="btn-secondary"
+        id="cancelBtn"
+        disabled
+        style="display: none"
+      >
+        Cancel Upload
+      </button>
+
+      <div class="result" id="result"></div>
+    </div>
+
+    <script>
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("fileInput");
+      const fileInfo = document.getElementById("fileInfo");
+      const fileName = document.getElementById("fileName");
+      const fileSize = document.getElementById("fileSize");
+      const progressContainer = document.getElementById("progressContainer");
+      const progressFill = document.getElementById("progressFill");
+      const progressText = document.getElementById("progressText");
+      const partsUploaded = document.getElementById("partsUploaded");
+      const uploadSpeed = document.getElementById("uploadSpeed");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const cancelBtn = document.getElementById("cancelBtn");
+      const result = document.getElementById("result");
+
+      let selectedFile = null;
+      let uploadState = {
+        sessionId: null,
+        uploadId: null,
+        partNumber: 0,
+        uploadedBytes: 0,
+        startTime: null,
+        cancelled: false,
+      };
+
+      const MIN_PART_SIZE = 5 * 1024 * 1024; // 5MB minimum for S3 multipart
+
+      // Format bytes to human readable
+      function formatBytes(bytes) {
+        if (bytes === 0) return "0 Bytes";
+        const k = 1024;
+        const sizes = ["Bytes", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (
+          Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i]
+        );
+      }
+
+      // Format time
+      function formatTime(seconds) {
+        if (seconds < 60) return `${Math.round(seconds)}s`;
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.round(seconds % 60);
+        return `${mins}m ${secs}s`;
+      }
+
+      // Click to select file
+      uploadArea.addEventListener("click", () => {
+        fileInput.click();
+      });
+
+      // Drag and drop
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragover");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragover");
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          handleFileSelect(files[0]);
+        }
+      });
+
+      // File input change
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleFileSelect(e.target.files[0]);
+        }
+      });
+
+      function handleFileSelect(file) {
+        selectedFile = file;
+        fileName.textContent = file.name;
+        fileSize.textContent = formatBytes(file.size);
+        fileInfo.classList.add("active");
+        uploadBtn.disabled = false;
+        result.className = "result";
+        result.style.display = "none";
+      }
+
+      // Upload button
+      uploadBtn.addEventListener("click", async () => {
+        if (!selectedFile) return;
+        await startUpload();
+      });
+
+      // Cancel button
+      cancelBtn.addEventListener("click", () => {
+        uploadState.cancelled = true;
+        cancelBtn.disabled = true;
+        progressText.textContent = "Cancelling upload...";
+      });
+
+      async function startUpload() {
+        uploadBtn.disabled = true;
+        cancelBtn.disabled = false;
+        cancelBtn.style.display = "block";
+        progressContainer.classList.add("active");
+        result.style.display = "none";
+        uploadState.cancelled = false;
+        uploadState.uploadedBytes = 0;
+        uploadState.partNumber = 0;
+        uploadState.startTime = Date.now();
+
+        try {
+          // Initialize multipart upload
+          progressText.textContent = "Initializing multipart upload...";
+          const initResp = await fetch("/init-upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fileName: selectedFile.name,
+              contentType: selectedFile.type || "application/octet-stream",
+              folder: "uploads",
+            }),
+          });
+
+          if (!initResp.ok) {
+            throw new Error(`Failed to initialize upload: ${initResp.status}`);
+          }
+
+          const initData = await initResp.json();
+          uploadState.sessionId = initData.sessionId;
+          uploadState.uploadId = initData.uploadId;
+
+          progressText.textContent = "Uploading file in parts...";
+
+          // Read file and upload in chunks
+          const fileSize = selectedFile.size;
+          let offset = 0;
+          const chunkSize = MIN_PART_SIZE; // 5MB chunks
+
+          while (offset < fileSize && !uploadState.cancelled) {
+            console.log(
+              "Uploading chunk",
+              offset,
+              offset + chunkSize,
+              selectedFile
+            );
+            const chunk = selectedFile.slice(offset, offset + chunkSize);
+            console.log("Chunk", chunk);
+            const arrayBuffer = await chunk.arrayBuffer();
+            console.log("Array buffer", arrayBuffer);
+            const bytes = new Uint8Array(arrayBuffer);
+            console.log("Bytes Uint8Array", bytes);
+            let binary = "";
+            for (let i = 0; i < bytes.byteLength; i++) {
+              binary += String.fromCharCode(bytes[i]);
+            }
+            const chunkBase64 = btoa(binary);
+            
+            console.log("Chunk base64", chunkBase64);
+
+            uploadState.partNumber++;
+            const isLastPart = offset + chunkSize >= fileSize;
+
+            if (uploadState.cancelled) {
+              progressText.textContent = "Upload cancelled";
+              break;
+            }
+
+            // Upload chunk
+            const chunkResp = await fetch("/upload-chunk", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: uploadState.sessionId,
+                partNumber: uploadState.partNumber,
+                chunkBase64,
+              }),
+            });
+
+            if (!chunkResp.ok) {
+              const errorText = await chunkResp.text();
+              throw new Error(
+                `Failed to upload part ${uploadState.partNumber}: ${errorText}`
+              );
+            }
+
+            uploadState.uploadedBytes += chunk.size;
+            const progress = (uploadState.uploadedBytes / fileSize) * 100;
+            progressFill.style.width = progress + "%";
+            progressFill.textContent = Math.round(progress) + "%";
+            partsUploaded.textContent = uploadState.partNumber;
+
+            // Calculate upload speed
+            const elapsed = (Date.now() - uploadState.startTime) / 1000;
+            const speed = uploadState.uploadedBytes / elapsed;
+            uploadSpeed.textContent = formatBytes(speed) + "/s";
+
+            progressText.textContent = `Uploading part ${
+              uploadState.partNumber
+            }... (${formatBytes(uploadState.uploadedBytes)} / ${formatBytes(
+              fileSize
+            )})`;
+
+            offset += chunkSize;
+          }
+
+          if (uploadState.cancelled) {
+            result.className = "result error";
+            result.textContent = "Upload cancelled by user";
+            result.style.display = "block";
+            return;
+          }
+
+          // Complete multipart upload
+          progressText.textContent = "Completing upload...";
+          const completeResp = await fetch("/complete-upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: uploadState.sessionId,
+            }),
+          });
+
+          if (!completeResp.ok) {
+            const errorText = await completeResp.text();
+            throw new Error(`Failed to complete upload: ${errorText}`);
+          }
+
+          const completeData = await completeResp.json();
+          progressFill.style.width = "100%";
+          progressFill.textContent = "100%";
+          progressText.textContent = "Upload completed!";
+
+          // Show result
+          result.className = "result success";
+          result.innerHTML = `
+            <strong>✅ Upload Successful!</strong>
+            <div class="result-url">
+              <strong>File URL:</strong><br>
+              <a href="${completeData.video.url}" target="_blank">${completeData.video.url}</a>
+            </div>
+            <div style="margin-top: 10px; font-size: 12px;">
+              Session ID: ${completeData.sessionId}<br>
+              Bucket: ${completeData.video.bucket}<br>
+              Key: ${completeData.video.key}
+            </div>
+          `;
+          result.style.display = "block";
+        } catch (error) {
+          console.error("Upload error:", error);
+          result.className = "result error";
+          result.textContent = "❌ Upload failed: " + error.message;
+          result.style.display = "block";
+          progressText.textContent = "Upload failed";
+        } finally {
+          uploadBtn.disabled = false;
+          cancelBtn.disabled = true;
+          cancelBtn.style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>
